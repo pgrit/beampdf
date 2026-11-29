@@ -117,13 +117,14 @@ public partial class MainWindow : Window
             }
         }
 
-        if (point.Pointer.Type == PointerType.Pen || displayWindow == null)
-        {
+        if (point.Pointer.Type == PointerType.Pen)
             return;
-        }
 
         Canvas.SetLeft(LaserPointer, point.Position.X - LaserPointer.Width / 2);
         Canvas.SetTop(LaserPointer, point.Position.Y - LaserPointer.Height / 2);
+
+        if (displayWindow == null)
+            return;
 
         double relX = point.Position.X / DrawingArea.Bounds.Width;
         relX *= displayWindow.RenderTarget.Bounds.Width;
@@ -324,6 +325,22 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.OemPeriod)
             displayWindow?.RestartVideo();
+
+        // Duplicate some button hotkeys so they trigger when the
+        // DisplayWindow has focus
+        if (e.Key == Key.Back)
+            DrawingArea.Clear();
+        var dc = DataContext as MainWindowViewModel;
+        if (e.Key == Key.L)
+            dc.PenLaserSelected = true;
+        if (e.Key == Key.Z || e.Key == Key.Y)
+            dc.Pen1Selected = true;
+        if (e.Key == Key.X)
+            dc.Pen2Selected = true;
+        if (e.Key == Key.C)
+            dc.Pen3Selected = true;
+        if (e.Key == Key.V)
+            dc.Pen4Selected = true;
     }
 
     void Present_Click(object sender, RoutedEventArgs eventArgs)
