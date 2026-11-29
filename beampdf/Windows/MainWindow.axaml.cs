@@ -38,7 +38,7 @@ public partial class MainWindow : Window
 
     void UpdateCrop()
     {
-        if (cropA == null || cropB == null)
+        if (!isCropUpdating)
         {
             CropMarker.IsVisible = false;
             return;
@@ -85,7 +85,7 @@ public partial class MainWindow : Window
             else
             {
                 cropA = point.Position;
-                cropB = null; // This removes to crop until the pointer has moved
+                cropB = point.Position;
                 isCropUpdating = true;
             }
             UpdateCrop();
@@ -100,39 +100,28 @@ public partial class MainWindow : Window
                 && e.KeyModifiers == KeyModifiers.Control
         )
         {
-            if (cropB == null || cropA == null)
+            isCropUpdating = false;
+            UpdateCrop();
+
+            var cropSize = cropB.Value - cropA.Value;
+            if (isCropped || cropSize.X == 0 || cropSize.Y == 0)
             {
                 _ = RenderCurrentPage();
                 return;
             }
 
-            var cropSize = cropB.Value - cropA.Value;
-            if (cropSize.X == 0 || cropSize.Y == 0)
-            {
-                _ = RenderCurrentPage();
-            }
-            else
-            {
-                var uA =
-                    (cropA.Value.X - MarkerCanvas.Bounds.Left) / MarkerCanvas.Bounds.Size.Width;
-                var uB =
-                    (cropB.Value.X - MarkerCanvas.Bounds.Left) / MarkerCanvas.Bounds.Size.Width;
-                var vA =
-                    (cropA.Value.Y - MarkerCanvas.Bounds.Top) / MarkerCanvas.Bounds.Size.Height;
-                var vB =
-                    (cropB.Value.Y - MarkerCanvas.Bounds.Top) / MarkerCanvas.Bounds.Size.Height;
-                var uMin = Math.Min(uA, uB);
-                var vMin = Math.Min(vA, vB);
-                var uMax = Math.Max(uA, uB);
-                var vMax = Math.Max(vA, vB);
+            var uA = (cropA.Value.X - MarkerCanvas.Bounds.Left) / MarkerCanvas.Bounds.Size.Width;
+            var uB = (cropB.Value.X - MarkerCanvas.Bounds.Left) / MarkerCanvas.Bounds.Size.Width;
+            var vA = (cropA.Value.Y - MarkerCanvas.Bounds.Top) / MarkerCanvas.Bounds.Size.Height;
+            var vB = (cropB.Value.Y - MarkerCanvas.Bounds.Top) / MarkerCanvas.Bounds.Size.Height;
+            var uMin = Math.Min(uA, uB);
+            var vMin = Math.Min(vA, vB);
+            var uMax = Math.Max(uA, uB);
+            var vMax = Math.Max(vA, vB);
 
-                // Make sure the crop is not updating while we render it
-                isCropped = true;
-                ShowCrop(uMin, vMin, uMax, vMax);
-            }
-
-            cropB = null;
-            UpdateCrop();
+            // Make sure the crop is not updating while we render it
+            isCropped = true;
+            ShowCrop(uMin, vMin, uMax, vMax);
         }
     }
 
@@ -407,7 +396,6 @@ public partial class MainWindow : Window
             return;
 
         // Disable any ongoing crop
-        cropA = cropB = null;
         isCropped = false;
 
         if (curPage >= openDoc.NumPages)
@@ -416,7 +404,7 @@ public partial class MainWindow : Window
         if (curPage > 0 && !presentStart.HasValue)
             presentStart = DateTime.Now;
 
-        var scaling = TopLevel.GetTopLevel(this).RenderScaling;
+        var scaling = GetTopLevel(this).RenderScaling;
 
         if (displayWindow != null && double.IsFinite(displayWindow.Width))
         {
