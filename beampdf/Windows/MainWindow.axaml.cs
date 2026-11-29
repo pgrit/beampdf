@@ -148,7 +148,7 @@ public partial class MainWindow : Window
 
         double aspect = double.Abs((y1 - y0) / (x1 - x0));
 
-        var scaling = TopLevel.GetTopLevel(this).RenderScaling;
+        var scaling = GetTopLevel(this).RenderScaling;
         openDoc
             .RenderPage(curPage, new(x0, y0, x1, y1), w, h, scaling)
             .ContinueWith(
@@ -157,8 +157,7 @@ public partial class MainWindow : Window
                     var bmp = task.Result;
                     Dispatcher.UIThread.Invoke(() =>
                     {
-                        if (displayWindow != null)
-                            displayWindow.RenderTarget.Source = bmp;
+                        displayWindow?.RenderTarget.Source = bmp;
                         PresenterRenderTarget.Source = bmp;
 
                         UpdateDrawingArea((float)aspect);
@@ -317,8 +316,7 @@ public partial class MainWindow : Window
     void ShowSlides(int screenIdx = -1)
     {
         displayWindow?.Close();
-        displayWindow = new();
-        displayWindow.ShowActivated = false;
+        displayWindow = new() { ShowActivated = false };
         displayWindow.Show(this);
 
         displayWindow.KeyDown += HandleShortcuts;
@@ -546,7 +544,7 @@ public partial class MainWindow : Window
                 continue;
             }
 
-            var scaling = TopLevel.GetTopLevel(this).RenderScaling;
+            var scaling = GetTopLevel(this).RenderScaling;
             var bmp = await openDoc.RenderPage(i, null, 96, 96, scaling);
 
             // shrink (or grow) height to snugly fit the biggest thumbnails
@@ -569,7 +567,7 @@ public partial class MainWindow : Window
                 Source = bmp,
                 Cursor = new Cursor(StandardCursorType.Hand),
             };
-            var txt = new Avalonia.Controls.TextBlock()
+            var txt = new TextBlock()
             {
                 Width = 96,
                 TextAlignment = TextAlignment.Center,
