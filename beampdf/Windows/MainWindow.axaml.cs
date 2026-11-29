@@ -72,6 +72,8 @@ public partial class MainWindow : Window
 
         var point = e.GetCurrentPoint(PresenterPanel);
 
+        UpdateLaser(point);
+
         if (
             !point.Properties.IsRightButtonPressed
             && !(point.Properties.IsLeftButtonPressed && e.KeyModifiers == KeyModifiers.Control)
@@ -97,6 +99,42 @@ public partial class MainWindow : Window
             }
             UpdateCrop();
         }
+    }
+
+    private void UpdateLaser(PointerPoint point)
+    {
+        if (DataContext is MainWindowViewModel vm)
+        {
+            if (vm.LaserPointerEnabled)
+            {
+                displayWindow?.LaserPointer.IsVisible = true;
+                LaserPointer.IsVisible = true;
+            }
+            else
+            {
+                displayWindow?.LaserPointer.IsVisible = false;
+                LaserPointer.IsVisible = false;
+            }
+        }
+
+        if (point.Pointer.Type == PointerType.Pen || displayWindow == null)
+        {
+            return;
+        }
+
+        Canvas.SetLeft(LaserPointer, point.Position.X - LaserPointer.Width / 2);
+        Canvas.SetTop(LaserPointer, point.Position.Y - LaserPointer.Height / 2);
+
+        double relX = point.Position.X / DrawingArea.Bounds.Width;
+        relX *= displayWindow.RenderTarget.Bounds.Width;
+        relX += displayWindow.RenderTarget.Bounds.Left;
+
+        double relY = point.Position.Y / DrawingArea.Bounds.Height;
+        relY *= displayWindow.RenderTarget.Bounds.Height;
+        relY += displayWindow.RenderTarget.Bounds.Top;
+
+        Canvas.SetLeft(displayWindow.LaserPointer, relX - displayWindow.LaserPointer.Width / 2);
+        Canvas.SetTop(displayWindow.LaserPointer, relY - displayWindow.LaserPointer.Height / 2);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)

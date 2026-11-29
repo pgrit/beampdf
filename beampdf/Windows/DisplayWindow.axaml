@@ -11,5 +11,12 @@
         <Image Name="RenderTarget"></Image>
         <Image Name="Overlay"></Image>
         <Canvas Name="VideoContainer"></Canvas>
+        <Canvas IsHitTestVisible="False">
+            <Ellipse 
+                Name="LaserPointer"
+                Width="12" Height="12"
+                Fill="#FFFF4444" Stroke="White" StrokeThickness="2"
+            />
+        </Canvas>
     </Panel>
 </Window>

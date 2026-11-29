@@ -72,6 +72,11 @@
                     <beampdf:DrawingArea Name="DrawingArea" VerticalAlignment="Top"></beampdf:DrawingArea>
                     <Canvas Name="MarkerCanvas" VerticalAlignment="Top">
                         <Rectangle Name="CropMarker" IsVisible="False" Stroke="Red" StrokeThickness="2"></Rectangle>
+                        <Ellipse 
+                            Name="LaserPointer"
+                            Width="12" Height="12"
+                            Fill="#FFFF4444" Stroke="White" StrokeThickness="2"
+                        />
                     </Canvas>
                 </Panel>
 
