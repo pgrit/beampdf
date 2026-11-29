@@ -10,7 +10,7 @@ public class PdfSlide : IDisposable
 {
     MuPDF.NET.Document openDoc;
     string pdfFilename;
-    List<MuPDF.NET.Label> pageLabels;
+    List<Dictionary<string, object>> pageLabels;
     List<int> pageNumbers = [];
 
     public PdfSlide(string filename)
@@ -58,9 +58,9 @@ public class PdfSlide : IDisposable
                 var bmp = new Bitmap(
                     PixelFormats.Rgb24,
                     AlphaFormat.Opaque,
-                    (nint)pixmap.SamplesPtr,
+                    pixmap.SamplesPtr,
                     new(pixmap.W, pixmap.H),
-                    new(pixmap.Xres, pixmap.Yres),
+                    new(pixmap.XRes, pixmap.YRes),
                     pixmap.W * 3
                 );
                 pixmap.Dispose();
@@ -112,16 +112,16 @@ public class PdfSlide : IDisposable
         }
 
         // TODO not sure if sorting is required or already guaranteed...
-        var sortedLabels = pageLabels.OrderBy(lbl => lbl.StartPage).ToList();
+        var sortedLabels = pageLabels.OrderBy(lbl => lbl["startpage"]).ToList();
         int nextLabel = 0;
 
         pageNumbers = [];
         int p = 1;
         for (int i = 0; i < openDoc.PageCount; ++i)
         {
-            if (nextLabel < sortedLabels.Count && i == sortedLabels[nextLabel].StartPage)
+            if (nextLabel < sortedLabels.Count && i == (int)sortedLabels[nextLabel]["startpage"])
             {
-                p = sortedLabels[nextLabel].FirstPageNum;
+                p = (int)sortedLabels[nextLabel]["firstpagenum"];
                 nextLabel++;
             }
 

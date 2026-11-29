@@ -9,6 +9,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        DataContext = new MainWindowViewModel(this);
 
         KeyDown += HandleShortcuts;
 
@@ -27,6 +28,12 @@ public partial class MainWindow : Window
         };
 
         AddHandler(DragDrop.DropEvent, HandleDrop);
+
+        PenColor1.Foreground = new SolidColorBrush(PenColors[0]);
+        PenColor2.Foreground = new SolidColorBrush(PenColors[1]);
+        PenColor3.Foreground = new SolidColorBrush(PenColors[2]);
+        PenColor4.Foreground = new SolidColorBrush(PenColors[3]);
+        PenLaser.Foreground = new SolidColorBrush(PenColors[4]);
     }
 
     Point? cropA,
@@ -226,6 +233,15 @@ public partial class MainWindow : Window
         }
     }
 
+    public readonly uint[] PenColors = [0xff137DB3, 0xffD4652E, 0xff0EC299, 0xffFFD166, 0xffC21038];
+
+    public void OnPenSelected()
+    {
+        var dc = DataContext as MainWindowViewModel;
+        DrawingArea.PenColor = PenColors[dc.SelectedPen];
+        DrawingArea.IsLaserMode = dc.PenLaserSelected;
+    }
+
     void HandleShortcuts(object sender, KeyEventArgs e)
     {
         // Jumping to slides by number
@@ -267,44 +283,24 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Escape)
             CloseSlides();
-        else if (e.Key == Key.F5)
-            ShowSlides();
-
-        if (e.Key == Key.Back)
-            DrawingArea.Clear();
 
         if (e.Key == Key.OemPeriod)
             displayWindow?.RestartVideo();
+    }
 
-        if (e.Key == Key.L)
-        {
-            DrawingArea.PenColor = 0xffC21038;
-            DrawingArea.IsLaserMode = true;
-            // TODO reset to last used color?
-            //      Maybe a better design is to keep the whole laser stuff completely separate
-        }
+    void Present_Click(object sender, RoutedEventArgs eventArgs)
+    {
+        ShowSlides();
+    }
 
-        // TODO check for physical location equivalent to QWERTY layout instead?
-        if (e.Key == Key.Z || e.Key == Key.Y)
-        {
-            DrawingArea.PenColor = 0xff137DB3;
-            DrawingArea.IsLaserMode = false;
-        }
-        if (e.Key == Key.X)
-        {
-            DrawingArea.PenColor = 0xffD4652E;
-            DrawingArea.IsLaserMode = false;
-        }
-        if (e.Key == Key.C)
-        {
-            DrawingArea.PenColor = 0xff0EC299;
-            DrawingArea.IsLaserMode = false;
-        }
-        if (e.Key == Key.V)
-        {
-            DrawingArea.PenColor = 0xffFFD166;
-            DrawingArea.IsLaserMode = false;
-        }
+    void ResetCrop_Click(object sender, RoutedEventArgs eventArgs)
+    {
+        _ = RenderCurrentPage();
+    }
+
+    void ClearDrawing_Click(object sender, RoutedEventArgs eventArgs)
+    {
+        DrawingArea.Clear();
     }
 
     void CloseSlides()

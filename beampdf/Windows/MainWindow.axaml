@@ -5,12 +5,37 @@
         xmlns:beampdf="clr-namespace:beampdf"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="beampdf.MainWindow"
+        x:DataType="beampdf:MainWindowViewModel"
         Title="beampdf"
         Focusable="True"
         DragDrop.AllowDrop="True">
+    <Window.Resources>
+        <ControlTheme x:Key="{x:Type beampdf:ToggleRadioButton}" TargetType="beampdf:ToggleRadioButton" BasedOn="{StaticResource {x:Type ToggleButton}}" />
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="beampdf|ToggleRadioButton">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="border"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="Transparent"
+                            BorderThickness="2"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:checked /template/ Border#border">
+                <Setter Property="BorderBrush" Value="{Binding $parent[ToggleButton].Foreground}" />
+            </Style>       
+        </Style>  
+    </Window.Styles>
+
     <DockPanel>
         <Panel DockPanel.Dock="Top">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Left">
                 <Button Click="LoadPdfBtn_Click" ToolTip.Tip="Open a PDF file (O)">
                     <Button.HotKey>O</Button.HotKey>
                     Open
@@ -19,6 +44,9 @@
                     <Button.HotKey>R</Button.HotKey>
                     Recent
                 </Button>
+                <ToggleButton IsChecked="True" ToolTip.Tip="Reloads the PDF if the file changed on disk">
+                    Watch
+                </ToggleButton>
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -38,13 +66,62 @@
         </ScrollViewer>
 
         <Grid ColumnDefinitions="2*, 0.5, 1*">
-            <Panel Grid.Column="0" Name="PresenterPanel">
-                <Image Name="PresenterRenderTarget" VerticalAlignment="Top"></Image>
-                <beampdf:DrawingArea Name="DrawingArea" VerticalAlignment="Top"></beampdf:DrawingArea>
-                <Canvas Name="MarkerCanvas" VerticalAlignment="Top">
-                    <Rectangle Name="CropMarker" IsVisible="False" Stroke="Red" StrokeThickness="2"></Rectangle>
-                </Canvas>
-            </Panel>
+            <StackPanel Grid.Column="0" Orientation="Vertical">
+                <Panel Name="PresenterPanel">
+                    <Image Name="PresenterRenderTarget" VerticalAlignment="Top"></Image>
+                    <beampdf:DrawingArea Name="DrawingArea" VerticalAlignment="Top"></beampdf:DrawingArea>
+                    <Canvas Name="MarkerCanvas" VerticalAlignment="Top">
+                        <Rectangle Name="CropMarker" IsVisible="False" Stroke="Red" StrokeThickness="2"></Rectangle>
+                    </Canvas>
+                </Panel>
+
+                <Grid ColumnDefinitions="1.5*, 1*, 1*">
+                    <StackPanel Grid.Column="0" Name="PenButtons" Spacing="4" Orientation="Horizontal" HorizontalAlignment="Left">
+                        <beampdf:ToggleRadioButton GroupName="PenGroup" Name="PenColor1" IsChecked="{Binding Pen1Selected}" ToolTip.Tip="Select first color">
+                            <Button.HotKey>Z</Button.HotKey>
+                            Z
+                        </beampdf:ToggleRadioButton>
+                        <beampdf:ToggleRadioButton GroupName="PenGroup" Name="PenColor2" IsChecked="{Binding Pen2Selected}" ToolTip.Tip="Select second color">
+                            <Button.HotKey>X</Button.HotKey>
+                            X
+                        </beampdf:ToggleRadioButton>
+                        <beampdf:ToggleRadioButton GroupName="PenGroup" Name="PenColor3" IsChecked="{Binding Pen3Selected}" ToolTip.Tip="Select third color">
+                            <Button.HotKey>C</Button.HotKey>
+                            C
+                        </beampdf:ToggleRadioButton>
+                        <beampdf:ToggleRadioButton GroupName="PenGroup" Name="PenColor4" IsChecked="{Binding Pen4Selected}" ToolTip.Tip="Select fourth color">
+                            <Button.HotKey>V</Button.HotKey>
+                            V
+                        </beampdf:ToggleRadioButton>
+                        <beampdf:ToggleRadioButton GroupName="PenGroup" Name="PenLaser" IsChecked="{Binding PenLaserSelected}" ToolTip.Tip="Hand-drawn lines fade automatically">
+                            <Button.HotKey>B</Button.HotKey>
+                            Laser Pen
+                        </beampdf:ToggleRadioButton>
+
+                        <Button Click="ClearDrawing_Click" ToolTip.Tip="Remove the hand-drawn content">
+                            <Button.HotKey>Back</Button.HotKey>
+                            Clear
+                        </Button>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                        <ToggleButton IsChecked="{Binding LaserPointerEnabled}" ToolTip.Tip="While on, mouse cursor position in presenter view is shown to audience">
+                            <Button.HotKey>L</Button.HotKey>
+                            Laser Pointer
+                        </ToggleButton>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                        <Button Click="ResetCrop_Click" ToolTip.Tip="Reverts cropped view to full slide">
+                            Reset Crop
+                        </Button>
+                        <Button Click="Present_Click" ToolTip.Tip="Toggle presentation window (F5)">
+                            <Button.HotKey>F5</Button.HotKey>
+                            Present
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
 
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" Focusable="False" />
 

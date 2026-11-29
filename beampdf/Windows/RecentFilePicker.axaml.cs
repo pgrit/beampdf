@@ -77,9 +77,9 @@ public partial class RecentFilePicker : Window
             return new Bitmap(
                 PixelFormats.Rgb24,
                 AlphaFormat.Opaque,
-                (nint)pixmap.SamplesPtr,
+                pixmap.SamplesPtr,
                 new(pixmap.W, pixmap.H),
-                new(pixmap.Xres, pixmap.Yres),
+                new(pixmap.XRes, pixmap.YRes),
                 pixmap.W * 3
             );
         });
