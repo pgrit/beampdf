@@ -547,6 +547,7 @@ public partial class MainWindow : Window
     }
 
     FileSystemWatcher pdfWatcher;
+    System.Diagnostics.Stopwatch pdfReloadTimer = new();
 
     async Task OpenDocument(string filename)
     {
@@ -559,11 +560,21 @@ public partial class MainWindow : Window
         await PopulateImageStrip();
         await RenderCurrentPage();
 
+        pdfReloadTimer.Start();
+
         // Watch the PDF file for changes
         FileInfo f = new(filename);
         pdfWatcher = new(f.Directory.FullName, f.Name);
         pdfWatcher.Changed += async (sender, args) =>
         {
+            // Ignore file changes too close after each other
+            // Workaround for sync issue: Typst always touches file twice
+            // TODO: More robust logic that ensures last-written file state is loaded atomically
+            if (pdfReloadTimer.ElapsedMilliseconds < 10)
+                return;
+            System.Threading.Thread.Sleep(10);
+            pdfReloadTimer.Restart();
+
             openDoc.Reload();
 
             await Dispatcher.UIThread.InvokeAsync(async () =>
