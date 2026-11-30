@@ -546,6 +546,8 @@ public partial class MainWindow : Window
         }
     }
 
+    FileSystemWatcher pdfWatcher;
+
     async Task OpenDocument(string filename)
     {
         openDoc?.Dispose();
@@ -554,18 +556,24 @@ public partial class MainWindow : Window
         RecentFilePicker.AddFile(filename, DateTime.Now);
 
         curPage = 0;
+        await PopulateImageStrip();
         await RenderCurrentPage();
 
-        PopulateImageStrip();
-
-        openDoc.OnReload += () =>
+        // Watch the PDF file for changes
+        FileInfo f = new(filename);
+        pdfWatcher = new(f.Directory.FullName, f.Name);
+        pdfWatcher.Changed += async (sender, args) =>
         {
-            Dispatcher.UIThread.InvokeAsync(async () =>
+            openDoc.Reload();
+
+            await Dispatcher.UIThread.InvokeAsync(async () =>
             {
+                await PopulateImageStrip();
                 await RenderCurrentPage();
-                PopulateImageStrip();
             });
         };
+        pdfWatcher.EnableRaisingEvents = true;
+        pdfWatcher.NotifyFilter = NotifyFilters.LastWrite;
     }
 
     async void LoadPdfBtn_Click(object sender, RoutedEventArgs eventArgs)
@@ -585,7 +593,7 @@ public partial class MainWindow : Window
 
     StackPanel[] thumbnails;
 
-    async void PopulateImageStrip()
+    async Task PopulateImageStrip()
     {
         SlideStrip.Children.Clear();
         thumbnails = null;

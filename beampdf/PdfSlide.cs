@@ -13,8 +13,6 @@ public class PdfSlide : IDisposable
     List<Dictionary<string, object>> pageLabels;
     List<int> pageNumbers = [];
 
-    FileSystemWatcher watcher;
-
     public PdfSlide(string filename)
     {
         openDoc = new MuPDF.NET.Document(filename);
@@ -23,29 +21,14 @@ public class PdfSlide : IDisposable
         ResolvePageLabels();
         ExtractNotes();
         ExtractVideos();
-
-        // Watch the PDF file for changes
-        FileInfo f = new(pdfFilename);
-        watcher = new(f.Directory.FullName, f.Name);
-        watcher.Changed += OnFileChange;
-        watcher.EnableRaisingEvents = true;
-        watcher.NotifyFilter = NotifyFilters.LastWrite;
     }
 
-    public event Action OnReload;
-
-    private void OnFileChange(object sender, FileSystemEventArgs args)
+    public void Reload()
     {
-        lock (pdfLock)
-        {
-            openDoc = new MuPDF.NET.Document(pdfFilename);
-
-            ResolvePageLabels();
-            ExtractNotes();
-            ExtractVideos();
-        }
-
-        OnReload.Invoke();
+        openDoc = new MuPDF.NET.Document(pdfFilename);
+        ResolvePageLabels();
+        ExtractNotes();
+        ExtractVideos();
     }
 
     System.Threading.Lock pdfLock = new();
@@ -177,14 +160,14 @@ public class PdfSlide : IDisposable
     {
         notes = [];
 
-        int num = openDoc.GetEmbfileCount();
+        int num = openDoc.EmbeddedFileCount;
         for (int i = 0; i < num; ++i)
         {
-            var info = openDoc.GetEmbfileInfo(i);
-            if (info.Desc != "speaker-note-list")
+            var info = openDoc.GetEmbeddedFileInfo(i);
+            if ((string)info["description"] != "speaker-note-list")
                 continue;
 
-            string content = System.Text.Encoding.UTF8.GetString(openDoc.GetEmbfile(i));
+            string content = System.Text.Encoding.UTF8.GetString(openDoc.GetEmbeddedFile(i));
             var noteList = JsonSerializer.Deserialize<SpeakerNote[]>(content);
             foreach (var n in noteList)
             {
@@ -195,14 +178,14 @@ public class PdfSlide : IDisposable
 
     public record struct VideoInfo(string Filename, float X, float Y, float W, bool IsLoop) { }
 
-    Dictionary<int, VideoInfo> videos;
+    Dictionary<int, List<VideoInfo>> videos;
     private bool disposedValue;
 
     /// <param name="page">Raw PDF page number, starts at 0</param>
     public VideoInfo? TryGetVideo(int page)
     {
         if (videos.TryGetValue(page + 1, out var vid))
-            return vid;
+            return vid.Count > 0 ? vid[0] : null;
         return null;
     }
 
@@ -210,14 +193,14 @@ public class PdfSlide : IDisposable
     {
         videos = [];
 
-        int num = openDoc.GetEmbfileCount();
+        int num = openDoc.EmbeddedFileCount;
         for (int i = 0; i < num; ++i)
         {
-            var info = openDoc.GetEmbfileInfo(i);
-            if (info.Desc != "video-list")
+            var info = openDoc.GetEmbeddedFileInfo(i);
+            if ((string)info["description"] != "video-list")
                 continue;
 
-            string content = System.Text.Encoding.UTF8.GetString(openDoc.GetEmbfile(i));
+            string content = System.Text.Encoding.UTF8.GetString(openDoc.GetEmbeddedFile(i));
             using StringReader reader = new(content);
             string line;
             while ((line = reader.ReadLine()) != null)
@@ -240,7 +223,8 @@ public class PdfSlide : IDisposable
 
                 string filename = Path.Join(Path.GetDirectoryName(pdfFilename), vid[3]);
 
-                videos.Add(slideNum, new(filename, x, y, w, isVideoLoop));
+                videos.TryAdd(slideNum, []);
+                videos[slideNum].Add(new(filename, x, y, w, isVideoLoop));
             }
         }
     }
