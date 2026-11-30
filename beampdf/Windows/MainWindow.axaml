@@ -44,9 +44,6 @@
                     <Button.HotKey>R</Button.HotKey>
                     Recent
                 </Button>
-                <ToggleButton IsChecked="True" ToolTip.Tip="Reloads the PDF if the file changed on disk">
-                    Watch
-                </ToggleButton>
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">

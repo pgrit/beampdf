@@ -13,6 +13,8 @@ public class PdfSlide : IDisposable
     List<Dictionary<string, object>> pageLabels;
     List<int> pageNumbers = [];
 
+    FileSystemWatcher watcher;
+
     public PdfSlide(string filename)
     {
         openDoc = new MuPDF.NET.Document(filename);
@@ -21,6 +23,29 @@ public class PdfSlide : IDisposable
         ResolvePageLabels();
         ExtractNotes();
         ExtractVideos();
+
+        // Watch the PDF file for changes
+        FileInfo f = new(pdfFilename);
+        watcher = new(f.Directory.FullName, f.Name);
+        watcher.Changed += OnFileChange;
+        watcher.EnableRaisingEvents = true;
+        watcher.NotifyFilter = NotifyFilters.LastWrite;
+    }
+
+    public event Action OnReload;
+
+    private void OnFileChange(object sender, FileSystemEventArgs args)
+    {
+        lock (pdfLock)
+        {
+            openDoc = new MuPDF.NET.Document(pdfFilename);
+
+            ResolvePageLabels();
+            ExtractNotes();
+            ExtractVideos();
+        }
+
+        OnReload.Invoke();
     }
 
     System.Threading.Lock pdfLock = new();

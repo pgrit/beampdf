@@ -557,6 +557,15 @@ public partial class MainWindow : Window
         await RenderCurrentPage();
 
         PopulateImageStrip();
+
+        openDoc.OnReload += () =>
+        {
+            Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                await RenderCurrentPage();
+                PopulateImageStrip();
+            });
+        };
     }
 
     async void LoadPdfBtn_Click(object sender, RoutedEventArgs eventArgs)
