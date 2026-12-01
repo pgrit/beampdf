@@ -56,6 +56,9 @@ public partial class DisplayWindow : Window
 
     public async void PlayVideo(string filename, double x, double y, double w, bool loop = false)
     {
+        if (!IsVisible)
+            return;
+
         isLooping = loop;
 
         // If the same video is played again, just keep going
