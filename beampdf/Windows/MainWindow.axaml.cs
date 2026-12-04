@@ -36,6 +36,12 @@ public partial class MainWindow : Window
         PenLaser.Foreground = new SolidColorBrush(PenColors[4]);
     }
 
+    protected override void OnResized(WindowResizedEventArgs e)
+    {
+        base.OnResized(e);
+        _ = RenderCurrentPage();
+    }
+
     Point? cropA,
         cropB;
     bool isCropUpdating;
@@ -149,7 +155,7 @@ public partial class MainWindow : Window
             isCropUpdating = false;
             UpdateCrop();
 
-            var cropSize = cropB.Value - cropA.Value;
+            var cropSize = (cropB ?? default) - (cropA ?? default);
             if (isCropped || cropSize.X == 0 || cropSize.Y == 0)
             {
                 _ = RenderCurrentPage();
@@ -182,7 +188,7 @@ public partial class MainWindow : Window
         float y0 = (float)(openDoc[curPage].Rect.Y0 + vMin * openDoc[curPage].Rect.Height);
         float y1 = (float)(openDoc[curPage].Rect.Y0 + vMax * openDoc[curPage].Rect.Height);
 
-        var presenterBounds = PresenterRenderTarget.GetVisualParent().Bounds;
+        var presenterBounds = MainView.Bounds;
         var w = presenterBounds.Width;
         var h = presenterBounds.Height;
 
@@ -466,7 +472,7 @@ public partial class MainWindow : Window
             );
         }
 
-        var presenterBounds = PresenterRenderTarget.GetVisualParent().Bounds;
+        var presenterBounds = MainView.Bounds;
         PresenterRenderTarget.Source = await openDoc.RenderPage(
             curPage,
             null,

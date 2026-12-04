@@ -63,8 +63,8 @@
         </ScrollViewer>
 
         <Grid ColumnDefinitions="2*, 0.5, 1*">
-            <StackPanel Grid.Column="0" Orientation="Vertical">
-                <Panel Name="PresenterPanel">
+            <Grid RowDefinitions="Auto, *" Name="MainView" Grid.Column="0">
+                <Panel Grid.Row="1" Name="PresenterPanel">
                     <Image Name="PresenterRenderTarget" VerticalAlignment="Top"></Image>
                     <beampdf:DrawingArea Name="DrawingArea" VerticalAlignment="Top"></beampdf:DrawingArea>
                     <Canvas Name="MarkerCanvas" VerticalAlignment="Top">
@@ -77,7 +77,7 @@
                     </Canvas>
                 </Panel>
 
-                <Grid ColumnDefinitions="1.5*, 1*, 1*">
+                <Grid Grid.Row="0" ColumnDefinitions="1.5*, 1*, 1*">
                     <StackPanel Grid.Column="0" Name="PenButtons" Spacing="4" Orientation="Horizontal" HorizontalAlignment="Left">
                         <beampdf:ToggleRadioButton GroupName="PenGroup" Name="PenColor1" IsChecked="{Binding Pen1Selected}" ToolTip.Tip="Select first color">
                             <Button.HotKey>Z</Button.HotKey>
@@ -123,7 +123,7 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </StackPanel>
+            </Grid>
 
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" Focusable="False" />
 
