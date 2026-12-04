@@ -5,3 +5,6 @@ appimage:
 
 run:
   dotnet run --project ./beampdf/beampdf.csproj
+
+build:
+  dotnet build
