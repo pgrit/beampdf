@@ -9,7 +9,7 @@ namespace beampdf;
 public class PdfSlide : IDisposable
 {
     MuPDF.NET.Document openDoc;
-    string pdfFilename;
+    readonly string pdfFilename;
     List<Dictionary<string, object>> pageLabels;
     List<int> pageNumbers = [];
 
@@ -31,7 +31,7 @@ public class PdfSlide : IDisposable
         ExtractVideos();
     }
 
-    System.Threading.Lock pdfLock = new();
+    readonly System.Threading.Lock pdfLock = new();
 
     public MuPDF.NET.Page this[int page] => openDoc[page];
 
