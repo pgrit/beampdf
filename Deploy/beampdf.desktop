@@ -4,6 +4,6 @@ Version=1.0
 Name=BeamPDF
 Comment=Presentation software for slides in PDF format
 Terminal=false
-Categories=Education;Office;Graphics;Viewer
+Categories=Viewer;Office
 Exec=bin/beampdf
 Icon=256x256
