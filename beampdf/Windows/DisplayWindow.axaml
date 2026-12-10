@@ -9,7 +9,11 @@
         ShowActivated="False">
     <Panel>
         <Image Name="RenderTarget"></Image>
-        <Canvas Name="VideoContainer"></Canvas>
+        <Canvas Name="VideoContainer"
+            Width="{Binding #RenderTarget.Bounds.Width}"
+            Height="{Binding #RenderTarget.Bounds.Height}"
+            ClipToBounds="True">
+        </Canvas>
         <Image Name="Overlay"></Image>
         <Canvas IsHitTestVisible="False">
             <Ellipse 

@@ -10,6 +10,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
         DataContext = new MainWindowViewModel(this);
 
         KeyDown += HandleShortcuts;
@@ -178,6 +179,8 @@ public partial class MainWindow : Window
         }
     }
 
+    Rect crop;
+
     private void ShowCrop(double uMin, double vMin, double uMax, double vMax)
     {
         if (openDoc == null)
@@ -188,6 +191,8 @@ public partial class MainWindow : Window
         float x1 = (float)(openDoc[curPage].Rect.X0 + uMax * openDoc[curPage].Rect.Width);
         float y0 = (float)(openDoc[curPage].Rect.Y0 + vMin * openDoc[curPage].Rect.Height);
         float y1 = (float)(openDoc[curPage].Rect.Y0 + vMax * openDoc[curPage].Rect.Height);
+
+        crop = new(new Point(x0, y0), new Point(x1, y1));
 
         var presenterBounds = MainView.Bounds;
         var w = presenterBounds.Width;
@@ -208,15 +213,77 @@ public partial class MainWindow : Window
                 (task) =>
                 {
                     var bmp = task.Result;
-                    Dispatcher.UIThread.Invoke(() =>
+                    Dispatcher.UIThread.Post(() =>
                     {
                         displayWindow?.RenderTarget.Source = bmp;
                         PresenterRenderTarget.Source = bmp;
 
                         UpdateDrawingArea((float)aspect);
+
+                        // Schedule a no-op to sync with the layout update
+                        // Placing the images requires the size of the page to be known
+                        Dispatcher.UIThread.Invoke(() => { }, DispatcherPriority.Loaded);
+
+                        CropVideoView();
                     });
                 }
             );
+    }
+
+    void CropVideoView()
+    {
+        if (openDoc == null || !isCropped)
+            return;
+
+        VideoContainer.Height = PresenterRenderTarget.Height;
+
+        var vid = openDoc.GetVideos(curPage);
+
+        VideoContainer.Children.Clear();
+        displayWindow?.VideoContainer.Children.Clear();
+
+        var x0 = crop.Left;
+        var x1 = crop.Right;
+        var y0 = crop.Top;
+        var y1 = crop.Bottom;
+
+        List<(Video, IEnumerable<Image>)> videoMap = [];
+        foreach (var v in vid)
+        {
+            double x = (v.Info.X - x0) / (x1 - x0);
+            double y = (v.Info.Y - y0) / (y1 - y0);
+            double w = v.Info.W / (x1 - x0);
+
+            List<Image> images = [];
+
+            Image img = new();
+            images.Add(img);
+            VideoContainer.Children.Add(img);
+
+            void Place(Rect bounds, Image img)
+            {
+                img.Width = bounds.Width * w;
+                img.Height = v.Video.Height / (double)v.Video.Width * bounds.Width * w;
+                Canvas.SetLeft(img, x * bounds.Width);
+                Canvas.SetTop(img, y * bounds.Height);
+            }
+
+            // Position the video view
+            Place(PresenterRenderTarget.Bounds, img);
+
+            if (displayWindow != null)
+            {
+                Image img2 = new();
+                images.Add(img2);
+
+                displayWindow.VideoContainer.Children.Add(img2);
+                Place(displayWindow.RenderTarget.Bounds, img2);
+            }
+
+            videoMap.Add((v.Video, images));
+        }
+
+        videoPlayer.SetVideos(videoMap);
     }
 
     private void HandleDrop(object sender, DragEventArgs e)
@@ -545,8 +612,8 @@ public partial class MainWindow : Window
             {
                 img.Width = bounds.Width * w;
                 img.Height = v.Video.Height / (double)v.Video.Width * bounds.Width * w;
-                Canvas.SetLeft(img, bounds.Left + x * bounds.Width);
-                Canvas.SetTop(img, bounds.Top + y * bounds.Height);
+                Canvas.SetLeft(img, x * bounds.Width);
+                Canvas.SetTop(img, y * bounds.Height);
             }
 
             // Position the video view
