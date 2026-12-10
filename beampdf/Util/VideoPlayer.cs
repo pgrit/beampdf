@@ -55,6 +55,8 @@ public class VideoPlayer
         }
     }
 
+    public bool IsRunning => clock.IsRunning;
+
     public void ResumeAll()
     {
         lock (videoLock)

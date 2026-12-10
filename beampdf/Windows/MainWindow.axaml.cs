@@ -400,7 +400,11 @@ public partial class MainWindow : Window
         if (e.Key == Key.OemPeriod)
             videoPlayer.ResetAll();
 
-        // TODO: pause / resume feature for video
+        if (e.Key == Key.OemComma)
+            if (videoPlayer.IsRunning)
+                videoPlayer.PauseAll();
+            else
+                videoPlayer.ResumeAll();
 
         // Duplicate some button hotkeys so they trigger when the
         // DisplayWindow has focus
