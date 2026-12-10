@@ -178,15 +178,15 @@ public class PdfSlide : IDisposable
 
     public record struct VideoInfo(string Filename, float X, float Y, float W, bool IsLoop) { }
 
-    Dictionary<int, List<VideoInfo>> videos;
+    Dictionary<int, List<(VideoInfo, Video)>> videos;
     private bool disposedValue;
 
     /// <param name="page">Raw PDF page number, starts at 0</param>
-    public VideoInfo? TryGetVideo(int page)
+    public IEnumerable<(VideoInfo Info, Video Video)> GetVideos(int page)
     {
         if (videos.TryGetValue(page + 1, out var vid))
-            return vid.Count > 0 ? vid[0] : null;
-        return null;
+            return vid;
+        return [];
     }
 
     void ExtractVideos()
@@ -222,9 +222,10 @@ public class PdfSlide : IDisposable
                     continue;
 
                 string filename = Path.Join(Path.GetDirectoryName(pdfFilename), vid[3]);
+                Video video = new(filename, isVideoLoop);
 
                 videos.TryAdd(slideNum, []);
-                videos[slideNum].Add(new(filename, x, y, w, isVideoLoop));
+                videos[slideNum].Add((new(filename, x, y, w, isVideoLoop), video));
             }
         }
     }
@@ -233,7 +234,12 @@ public class PdfSlide : IDisposable
     {
         if (!disposedValue)
         {
-            if (disposing) { }
+            if (disposing)
+            {
+                foreach (var (_, v) in videos)
+                foreach (var vid in v)
+                    vid.Item2.Dispose();
+            }
             openDoc.Close();
             disposedValue = true;
         }

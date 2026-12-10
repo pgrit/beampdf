@@ -66,6 +66,8 @@
             <Grid RowDefinitions="Auto, *" Name="MainView" Grid.Column="0">
                 <Panel Grid.Row="1" Name="PresenterPanel">
                     <Image Name="PresenterRenderTarget" VerticalAlignment="Top"></Image>
+                    <Canvas Name="VideoContainer" VerticalAlignment="Top">
+                    </Canvas>
                     <beampdf:DrawingArea Name="DrawingArea" VerticalAlignment="Top"></beampdf:DrawingArea>
                     <Canvas Name="MarkerCanvas" VerticalAlignment="Top">
                         <Rectangle Name="CropMarker" IsVisible="False" Stroke="Red" StrokeThickness="2"></Rectangle>

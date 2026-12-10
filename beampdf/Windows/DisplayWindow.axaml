@@ -9,8 +9,8 @@
         ShowActivated="False">
     <Panel>
         <Image Name="RenderTarget"></Image>
-        <Image Name="Overlay"></Image>
         <Canvas Name="VideoContainer"></Canvas>
+        <Image Name="Overlay"></Image>
         <Canvas IsHitTestVisible="False">
             <Ellipse 
                 Name="LaserPointer"

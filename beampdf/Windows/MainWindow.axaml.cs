@@ -5,6 +5,7 @@ public partial class MainWindow : Window
     DisplayWindow displayWindow;
     PdfSlide openDoc;
     Timer timer;
+    VideoPlayer videoPlayer = new();
 
     public MainWindow()
     {
@@ -330,7 +331,9 @@ public partial class MainWindow : Window
             CloseSlides();
 
         if (e.Key == Key.OemPeriod)
-            displayWindow?.RestartVideo();
+            videoPlayer.ResetAll();
+
+        // TODO: pause / resume feature for video
 
         // Duplicate some button hotkeys so they trigger when the
         // DisplayWindow has focus
@@ -520,21 +523,48 @@ public partial class MainWindow : Window
         SpeakerNotes.Text = openDoc.TryGetSpeakerNote(curPage);
 
         // If there is a video here, play it
-        if (displayWindow != null)
+        var vid = openDoc.GetVideos(curPage);
+
+        VideoContainer.Children.Clear();
+        displayWindow?.VideoContainer.Children.Clear();
+
+        List<(Video, IEnumerable<Image>)> videoMap = [];
+        foreach (var v in vid)
         {
-            var vid = openDoc.TryGetVideo(curPage);
-            if (vid.HasValue)
+            double x = v.Info.X / openDoc[curPage].Rect.Width;
+            double y = v.Info.Y / openDoc[curPage].Rect.Height;
+            double w = v.Info.W / openDoc[curPage].Rect.Width;
+
+            List<Image> images = [];
+
+            Image img = new();
+            images.Add(img);
+            VideoContainer.Children.Add(img);
+
+            void Place(Rect bounds, Image img)
             {
-                double x = vid.Value.X / openDoc[curPage].Rect.Width;
-                double y = vid.Value.Y / openDoc[curPage].Rect.Height;
-                double w = vid.Value.W / openDoc[curPage].Rect.Width;
-                displayWindow.PlayVideo(vid.Value.Filename, x, y, w, vid.Value.IsLoop);
+                img.Width = bounds.Width * w;
+                img.Height = v.Video.Height / (double)v.Video.Width * bounds.Width * w;
+                Canvas.SetLeft(img, bounds.Left + x * bounds.Width);
+                Canvas.SetTop(img, bounds.Top + y * bounds.Height);
             }
-            else
+
+            // Position the video view
+            Place(PresenterRenderTarget.Bounds, img);
+
+            if (displayWindow != null)
             {
-                displayWindow.StopVideo();
+                Image img2 = new();
+                images.Add(img2);
+
+                displayWindow.VideoContainer.Children.Add(img2);
+                Place(displayWindow.RenderTarget.Bounds, img2);
             }
+
+            videoMap.Add((v.Video, images));
         }
+
+        videoPlayer.SetVideos(videoMap);
     }
 
     void ResetTimerBtn_Click(object sender, RoutedEventArgs eventArgs)

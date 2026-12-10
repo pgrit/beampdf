@@ -1,4 +1,4 @@
-default: appimage
+default: build
 
 appimage:
   ./Deploy/appimage.sh
