@@ -1,3 +1,6 @@
+using System.Threading;
+using Timer = System.Timers.Timer;
+
 namespace beampdf;
 
 public partial class MainWindow : Window
@@ -654,7 +657,7 @@ public partial class MainWindow : Window
     }
 
     FileSystemWatcher pdfWatcher;
-    System.Diagnostics.Stopwatch pdfReloadTimer = new();
+    bool isReloading;
 
     async Task OpenDocument(string filename)
     {
@@ -667,28 +670,55 @@ public partial class MainWindow : Window
         await PopulateImageStrip();
         await RenderCurrentPage();
 
-        pdfReloadTimer.Start();
-
         // Watch the PDF file for changes
         FileInfo f = new(filename);
+        pdfWatcher?.Dispose();
         pdfWatcher = new(f.Directory.FullName, f.Name);
         pdfWatcher.Changed += async (sender, args) =>
         {
-            // Ignore file changes too close after each other
-            // Workaround for sync issue: Typst always touches file twice
-            // TODO: More robust logic that ensures last-written file state is loaded atomically
-            if (pdfReloadTimer.ElapsedMilliseconds < 10)
+            // Check if we are already reacting to a change event
+            if (Interlocked.Exchange(ref isReloading, true))
                 return;
-            System.Threading.Thread.Sleep(10);
-            pdfReloadTimer.Restart();
 
-            openDoc.Reload();
+            DateTime readTime;
+            retry:
+            try
+            {
+                // Wait for the file size to stabilize. We might have reacted
+                // to the initial creation of an empty file (typst uses
+                // std::fs::write which is a create, then write op)
+                // So we might be still mid-write on larger files
+                const int debounceDelay = 30;
+                while (true)
+                {
+                    var len0 = new FileInfo(filename).Length;
+                    await Task.Delay(debounceDelay);
+                    var len1 = new FileInfo(filename).Length;
+                    if (len1 == len0 && len1 > 0)
+                        break;
+                }
+
+                readTime = new FileInfo(filename).LastWriteTime;
+                openDoc.Reload();
+            }
+            catch
+            {
+                // We assume that a once-valid file will eventually be valid again
+                goto retry;
+            }
 
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 await PopulateImageStrip();
                 await RenderCurrentPage();
             });
+
+            // If we took our sweet time, might have a new change waiting
+            // But the corresponding event got discarded
+            if (readTime != new FileInfo(filename).LastWriteTime)
+                goto retry;
+
+            Interlocked.Exchange(ref isReloading, false);
         };
         pdfWatcher.EnableRaisingEvents = true;
         pdfWatcher.NotifyFilter = NotifyFilters.LastWrite;
